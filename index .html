@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rin Study Planner</title>
+<meta name="claude:search" content="Rin Study Planner is a student planner app. You add subjects, schedule study sessions and log school deadlines, and see them together in one organized list sorted by date. It has a clean card layout with colored subject tags, filters and overdue highlights. Similar to a simple homework planner or to-do list.">
+<style>
+:root{--bg:#f6f4fb;--card:#fff;--text:#231f33;--muted:#7a7590;--line:#e6e2f0;--accent:#6c4de6;--accent-t:#fff;--bad:#d6336c;--ok:#2f9e63;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15131f;--card:#1f1c2d;--text:#eeebf9;--muted:#9b96b3;--line:#322e46;--accent:#8f78ff;--accent-t:#15131f;--bad:#ff6b9a;--ok:#5fd394;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15131f;--card:#1f1c2d;--text:#eeebf9;--muted:#9b96b3;--line:#322e46;--accent:#8f78ff;--accent-t:#15131f;--bad:#ff6b9a;--ok:#5fd394;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{margin:0;font-size:24px}
+.sub{color:var(--muted);margin:2px 0 16px}
+.stats{display:flex;gap:8px;margin-bottom:14px}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button,.chips button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
+.seg button.on,.chips button.on{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;margin-bottom:8px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.primary{width:100%;background:var(--accent);color:var(--accent-t);border:0;border-radius:10px;padding:11px;font:inherit;font-weight:600;cursor:pointer}
+.link{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;margin-bottom:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.item{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.item.done .t{text-decoration:line-through;color:var(--muted)}
+.item input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
+.grow{flex:1;min-width:0}
+.t{font-weight:600;word-break:break-word}
+.meta{font-size:13px;color:var(--muted);margin-top:2px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--accent);color:var(--accent-t);margin-right:6px}
+.over{color:var(--bad);font-weight:600}
+.del{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer}
+.empty{text-align:center;color:var(--muted);padding:24px 0}
+[hidden]{display:none!important}
+#login{min-height:80vh;display:flex;align-items:center;justify-content:center;padding:20px 16px}
+.lcard{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 22px;text-align:center}
+.lcard h1{margin-bottom:4px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#fff;color:#3c4043;border:1px solid #dadce0;border-radius:999px;padding:11px;font:500 15px system-ui,sans-serif;cursor:pointer;margin-top:18px}
+.gbtn:hover{background:#f7f8f8}
+#gbtn{display:flex;justify-content:center;margin-top:18px}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
+.userbar{display:flex;align-items:center;gap:8px;margin:0 0 14px}
+.userbar img,.avatar{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-t);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.userbar .nm{flex:1;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.userbar button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+<section id="login" hidden>
+<div class="lcard">
+<h1>📚 Rin Study Planner</h1>
+<p class="sub">Sign in to start planning.</p>
+<div id="gbtn" hidden></div>
+<button class="gbtn" id="demoBtn"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button>
+<div id="demoForm" hidden style="margin-top:14px;text-align:left">
+<input id="uName" placeholder="Your name">
+<input id="uMail" type="email" placeholder="Google email">
+<button class="primary" id="uGo">Continue</button>
+</div>
+<p class="note" id="loginNote">Demo sign-in: no real Google account is checked. See GOOGLE_CLIENT_ID in the code to enable real Google sign-in.</p>
+</div>
+</section>
+<main id="app" hidden>
+<div class="userbar"><span id="uPic"></span><span class="nm" id="uLabel"></span><button id="out">Sign out</button></div>
+<h1>📚 Rin Study Planner</h1>
+<p class="sub">Subjects, study sessions and deadlines in one list.</p>
+<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span id="remTxt" style="flex:1;font-size:13px"></span><button class="link" id="testSnd" style="margin:0">Test ringtone</button><button class="link" id="remBtn" style="margin:0;font-weight:600"></button></div>
+<div class="stats">
+<div class="stat"><b id="s1">0</b><span>To do</span></div>
+<div class="stat"><b id="s2">0</b><span>Overdue</span></div>
+<div class="stat"><b id="s3">0</b><span>Done</span></div>
+</div>
+
+<div class="card">
+<div class="seg">
+<button id="bSes" class="on">Study session</button>
+<button id="bDue">Deadline</button>
+</div>
+<input id="title" placeholder="What is it? (e.g. Chapter 4 review)">
+<select id="subj"></select>
+<button class="link" id="addSubj">+ Add subject</button>
+<div class="row"><input id="date" type="date"><input id="time" type="time"></div>
+<button class="primary" id="add">Add to planner</button>
+</div>
+
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+</main>
+<div id="ringBox" hidden style="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;max-width:616px;margin:0 auto;background:var(--accent);color:var(--accent-t);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 24px rgba(0,0,0,.3)"><span style="font-size:22px">⏰</span><div style="flex:1;min-width:0"><b>It's time!</b><div id="ringTitle" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div></div><button id="ringOff" style="border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--accent-t);color:var(--accent)">Stop</button></div>
+<script>
+var KEY="rin-study-planner";
+var state={subjects:["Math","Science","English"],items:[]};
+var kind="session",filter="all";
+// Each signed-in account gets its own saved data
+function dataKey(){return KEY+":"+(user?(user.email||user.name).toLowerCase():"guest")}
+function loadState(){
+  state={subjects:["Math","Science","English"],items:[]};
+  try{var raw=localStorage.getItem(dataKey());if(raw){var p=JSON.parse(raw);if(p&&p.items&&p.subjects)state=p}}catch(e){}
+}
+function save(){try{localStorage.setItem(dataKey(),JSON.stringify(state))}catch(e){}}
+function $(id){return document.getElementById(id)}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
+function fmt(i){
+  var d=new Date(i.date+"T"+(i.time||"00:00"));
+  var s=d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+  return i.time?s+" · "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}):s;
+}
+function drawSubjects(){
+  $("subj").innerHTML=state.subjects.map(function(s){return "<option>"+esc(s)+"</option>"}).join("");
+}
+function render(){
+  var t=today(),todo=0,over=0,done=0;
+  state.items.forEach(function(i){if(i.done)done++;else{todo++;if(i.date<t)over++}});
+  $("s1").textContent=todo;$("s2").textContent=over;$("s3").textContent=done;
+  var f=[["all","All"],["session","Sessions"],["deadline","Deadlines"],["done","Done"]];
+  $("chips").innerHTML=f.map(function(x){return '<button data-f="'+x[0]+'" class="'+(filter===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("");
+  var list=state.items.filter(function(i){
+    if(filter==="done")return i.done;
+    if(filter==="all")return true;
+    return i.kind===filter;
+  }).sort(function(a,b){return a.done-b.done||(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))});
+  $("list").innerHTML=list.length?list.map(function(i){
+    var late=!i.done&&i.date<t;
+    return '<div class="item'+(i.done?" done":"")+'"><input type="checkbox" data-c="'+i.id+'"'+(i.done?" checked":"")+'><div class="grow"><div class="t">'+esc(i.title)+'</div><div class="meta"><span class="tag">'+esc(i.subject)+'</span>'+(i.kind==="deadline"?"⏰ Due ":"📖 ")+'<span class="'+(late?"over":"")+'">'+fmt(i)+(late?" · overdue":"")+'</span></div></div><button class="del" data-d="'+i.id+'" aria-label="Delete">×</button></div>';
+  }).join(""):'<div class="empty">Nothing here yet. Add your first item above.</div>';
+}
+$("bSes").onclick=function(){kind="session";$("bSes").className="on";$("bDue").className=""};
+$("bDue").onclick=function(){kind="deadline";$("bDue").className="on";$("bSes").className=""};
+$("addSubj").onclick=function(){
+  var n=prompt?null:null;
+  var box=$("title");
+  var name=(box.value||"").trim();
+  if(!name){box.placeholder="Type the new subject name here, then tap + Add subject";box.focus();return}
+  if(state.subjects.indexOf(name)<0)state.subjects.push(name);
+  box.value="";box.placeholder="What is it? (e.g. Chapter 4 review)";
+  save();drawSubjects();$("subj").value=name;
+};
+$("add").onclick=function(){
+  var title=$("title").value.trim();
+  if(!title||!$("date").value){$("title").focus();return}
+  state.items.push({id:Date.now(),kind:kind,title:title,subject:$("subj").value,date:$("date").value,time:$("time").value,done:false});
+  var last=state.items[state.items.length-1];
+  if(dueAt(last)<new Date())notified[dataKey()+last.id]=1;
+  $("title").value="";$("time").value="";
+  save();render();checkDue();
+};
+$("chips").onclick=function(e){var f=e.target.getAttribute("data-f");if(f){filter=f;render()}};
+$("list").onclick=function(e){
+  var c=e.target.getAttribute("data-c"),d=e.target.getAttribute("data-d");
+  if(c){state.items.forEach(function(i){if(String(i.id)===c)i.done=!i.done});save();render()}
+  if(d){state.items=state.items.filter(function(i){return String(i.id)!==d});save();render()}
+};
+/* ---- Sign in ---- */
+// To enable real Google sign-in, paste your OAuth Web Client ID here
+// (Google Cloud Console > APIs & Services > Credentials) and host this file on an authorized origin.
+var GOOGLE_CLIENT_ID="";
+var UKEY="rin-study-planner-user";
+var user=null;
+try{var ru=localStorage.getItem(UKEY);if(ru)user=JSON.parse(ru)}catch(e){}
+function showApp(){
+  $("login").hidden=!!user;$("app").hidden=!user;
+  if(!user)return;
+  loadState();drawSubjects();render();
+  $("uLabel").textContent=user.name+(user.email?" · "+user.email:"");
+  $("uPic").innerHTML=user.pic?'<img src="'+esc(user.pic)+'" alt="" referrerpolicy="no-referrer">':'<span class="avatar">'+esc((user.name||"?").charAt(0).toUpperCase())+'</span>';
+}
+function setUser(u){user=u;try{localStorage.setItem(UKEY,JSON.stringify(u))}catch(e){}showApp()}
+$("out").onclick=function(){
+  user=null;try{localStorage.removeItem(UKEY)}catch(e){}
+  try{if(window.google&&google.accounts)google.accounts.id.disableAutoSelect()}catch(e){}
+  showApp();
+};
+if(GOOGLE_CLIENT_ID){
+  $("demoBtn").hidden=true;$("gbtn").hidden=false;$("loginNote").hidden=true;
+  var gs=document.createElement("script");gs.src="https://accounts.google.com/gsi/client";
+  gs.onload=function(){
+    google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:function(r){
+      try{
+        var p=JSON.parse(decodeURIComponent(escape(atob(r.credential.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")))));
+        setUser({name:p.name||p.email,email:p.email,pic:p.picture});
+      }catch(e){}
+    }});
+    google.accounts.id.renderButton($("gbtn"),{theme:"outline",size:"large",shape:"pill",width:280});
+  };
+  document.head.appendChild(gs);
+}else{
+  $("demoBtn").onclick=function(){$("demoForm").hidden=false;$("uName").focus()};
+  $("uGo").onclick=function(){
+    var n=$("uName").value.trim(),m=$("uMail").value.trim();
+    if(!n){$("uName").focus();return}
+    setUser({name:n,email:m,pic:""});
+  };
+}
+/* ---- Due reminders ---- */
+// Deadlines without a time are due at 9:00 AM on their date.
+function dueAt(i){return new Date(i.date+"T"+(i.time||"09:00"))}
+var notified={};
+try{notified=JSON.parse(localStorage.getItem("rin-notified")||"{}")}catch(e){}
+function remUI(){
+  var ok="Notification" in window,p=ok?Notification.permission:"none";
+  $("remTxt").textContent=!ok?"Browser reminders aren't supported here. Use the 🔔 on an item to add it to your calendar.":p==="granted"?"🔔 Reminders on while this page is open. Tap 🔔 on an item to also add it to your calendar.":p==="denied"?"Notifications are blocked in your browser settings. Tap 🔔 on an item to add it to your calendar.":"Get a reminder when something is due.";
+  $("remBtn").hidden=!(ok&&p==="default");
+  $("remBtn").textContent="Turn on pop-ups";
+  $("remTxt").textContent="🔊 A ringtone plays when something is due (while this page is open)."+(ok&&p==="granted"?" Pop-up alerts are on too.":"");
+}
+$("remBtn").onclick=function(){Notification.requestPermission().then(function(){remUI();checkDue()})};
+function checkDue(){
+  if(!user)return;
+  var now=new Date();
+  state.items.forEach(function(i){
+    var k=dataKey()+i.id;
+    if(i.done||notified[k]||dueAt(i)>now)return;
+    notified[k]=1;
+    ring(i.title);
+    if("Notification" in window&&Notification.permission==="granted")try{new Notification((i.kind==="deadline"?"⏰ Due: ":"📖 Study time: ")+i.title,{body:i.subject+" · "+fmt(i)})}catch(e){}
+  });
+  try{localStorage.setItem("rin-notified",JSON.stringify(notified))}catch(e){}
+}
+var actx=null;
+function mkCtx(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}}
+document.addEventListener("click",mkCtx,{once:true});
+function beep(){
+  try{
+    mkCtx();
+    [0,0.35,0.7].forEach(function(t){
+      var o=actx.createOscillator(),g=actx.createGain(),s=actx.currentTime+t;
+      o.type="sine";o.frequency.value=880;
+      g.gain.setValueAtTime(0.0001,s);
+      g.gain.exponentialRampToValueAtTime(0.4,s+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,s+0.3);
+      o.connect(g);g.connect(actx.destination);o.start(s);o.stop(s+0.32);
+    });
+  }catch(e){}
+}
+var ringTimer=null,ringStopT=null;
+function phrase(){
+  mkCtx();
+  var notes=[659,784,988,784,659,784,988,1319],t0=actx.currentTime+0.05;
+  notes.forEach(function(f,k){
+    var o=actx.createOscillator(),g=actx.createGain(),s=t0+k*0.16;
+    o.type="triangle";o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,s);
+    g.gain.exponentialRampToValueAtTime(0.35,s+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,s+0.28);
+    o.connect(g);g.connect(actx.destination);o.start(s);o.stop(s+0.3);
+  });
+}
+function ring(title){
+  stopRing();
+  try{phrase();ringTimer=setInterval(phrase,1800);ringStopT=setTimeout(stopRing,30000)}catch(e){}
+  $("ringTitle").textContent=title;$("ringBox").hidden=false;
+  try{if(navigator.vibrate)navigator.vibrate([300,150,300])}catch(e){}
+}
+function stopRing(){clearInterval(ringTimer);clearTimeout(ringStopT);ringTimer=null;$("ringBox").hidden=true}
+$("ringOff").onclick=stopRing;
+$("testSnd").onclick=function(){ring("Test ringtone")};
+setInterval(checkDue,30000);
+// A calendar event reminds you even when this page is closed.
+function p2(n){return String(n).padStart(2,"0")}
+function icsD(d){return d.getUTCFullYear()+p2(d.getUTCMonth()+1)+p2(d.getUTCDate())+"T"+p2(d.getUTCHours())+p2(d.getUTCMinutes())+"00Z"}
+function addCal(i){
+  var s=dueAt(i),e=new Date(s.getTime()+(i.kind==="deadline"?1800000:3600000));
+  var t=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Rin Study Planner//EN","BEGIN:VEVENT","UID:"+i.id+"@rin-study-planner","DTSTAMP:"+icsD(new Date()),"DTSTART:"+icsD(s),"DTEND:"+icsD(e),
+    "SUMMARY:"+(i.kind==="deadline"?"Due: ":"Study: ")+i.title.replace(/[\r\n,;]/g," ")+" ("+i.subject.replace(/[\r\n,;]/g," ")+")",
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Coming up in 30 minutes","TRIGGER:-PT30M","END:VALARM",
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Due now","TRIGGER:PT0S","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  var a=document.createElement("a");
+  a.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(t);a.download="rin-reminder.ics";
+  document.body.appendChild(a);a.click();a.remove();
+}
+$("date").value=today();
+drawSubjects();render();showApp();remUI();checkDue();
+</script>
+</body>
+</html>
