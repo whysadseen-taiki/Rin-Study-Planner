@@ -58,11 +58,7 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
 <p class="sub">Sign in to start planning.</p>
 <div id="gbtn" hidden></div>
 <button class="gbtn" id="demoBtn"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button>
-<div id="demoForm" hidden style="margin-top:14px;text-align:left">
-<input id="uName" placeholder="Your name">
-<input id="uMail" type="email" placeholder="Google email">
-<button class="primary" id="uGo">Continue</button>
-</div>
+<div id="demoForm" style="margin-top:16px;text-align:left"><p class="note" style="text-align:center;margin:0 0 8px">or use your email</p><input id="eMail" type="email" placeholder="Email" autocomplete="email"><input id="ePass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password"><button class="primary" id="eIn">Sign in</button><button class="link" id="eUp" style="margin:10px auto 0;display:block">Create account</button></div>
 <p class="note" id="loginNote">Demo sign-in: no real Google account is checked. See GOOGLE_CLIENT_ID in the code to enable real Google sign-in.</p>
 </div>
 </section>
@@ -257,7 +253,7 @@ drawSubjects();render();showApp();remUI();checkDue();
 </script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithCredential,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,onSnapshot,setDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyDAR1yDD1QyMar4JLdwgHzVr8ZXPZMwIZE",authDomain:"rinstudyplanner.firebaseapp.com",projectId:"rinstudyplanner",storageBucket:"rinstudyplanner.firebasestorage.app",messagingSenderId:"586746521594",appId:"1:586746521594:web:e4bf628f3069a733e56643"});
 const auth=getAuth(app),db=getFirestore(app);
@@ -265,21 +261,17 @@ let unsub=null,ref=null;
 const note=m=>{const n=document.getElementById("loginNote");if(n){n.hidden=false;n.textContent=m}};
 window.FB={
  login(){signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>note(e.code==="auth/unauthorized-domain"?"This website is not authorized in Firebase yet (Authentication > Settings > Authorized domains).":"Sign-in failed: "+(e.code||e.message)))},
- out(){try{google.accounts.id.disableAutoSelect()}catch(e){}signOut(auth)},
+ out(){signOut(auth)},
  save(j){if(ref)setDoc(ref,{json:j,t:Date.now()}).catch(()=>{})}
 };
 
-const CID="586746521594-6kkgpot1e2amk3ma7hnbnpamc8itsh4o.apps.googleusercontent.com";
-function initGIS(){
- try{
-  google.accounts.id.initialize({client_id:CID,callback:r=>{signInWithCredential(auth,GoogleAuthProvider.credential(r.credential)).catch(e=>note("Sign-in failed: "+(e.code||e.message)))}});
-  const b=document.getElementById("gbtn");
-  google.accounts.id.renderButton(b,{theme:"outline",size:"large",shape:"pill",width:280});
-  b.hidden=false;b.style.display="flex";
-  document.getElementById("demoBtn").style.display="none";
- }catch(e){}
-}
-const gs=document.createElement("script");gs.src="https://accounts.google.com/gsi/client";gs.async=true;gs.onload=initGIS;document.head.appendChild(gs);
+const EM={"auth/invalid-credential":"Wrong email or password.","auth/invalid-email":"That email address doesn't look right.","auth/email-already-in-use":"That email already has an account. Tap Sign in.","auth/weak-password":"Password must be at least 6 characters.","auth/operation-not-allowed":"Email/Password is not turned on in Firebase yet.","auth/network-request-failed":"Network problem. Check your connection and try again."};
+function emailGo(up){const e=document.getElementById("eMail").value.trim(),p=document.getElementById("ePass").value;
+ if(!e||!p){note("Type your email and password.");return}
+ note("Please wait\u2026");
+ (up?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,e,p).catch(x=>note(EM[x.code]||("Failed: "+(x.code||x.message))))}
+document.getElementById("eIn").onclick=()=>emailGo(false);
+document.getElementById("eUp").onclick=()=>emailGo(true);
 onAuthStateChanged(auth,u=>{
  if(unsub){unsub();unsub=null}ref=null;
  if(!u){user=null;showApp();return}
