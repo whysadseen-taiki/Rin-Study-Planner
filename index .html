@@ -103,7 +103,7 @@ function loadState(){
   state={subjects:["Math","Science","English"],items:[]};
   try{var raw=localStorage.getItem(dataKey());if(raw){var p=JSON.parse(raw);if(p&&p.items&&p.subjects)state=p}}catch(e){}
 }
-function save(){try{localStorage.setItem(dataKey(),JSON.stringify(state))}catch(e){}}
+function save(){try{localStorage.setItem(dataKey(),JSON.stringify(state))}catch(e){}if(window.FB&&user)FB.save(JSON.stringify(state))}
 function $(id){return document.getElementById(id)}
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
@@ -163,7 +163,7 @@ $("list").onclick=function(e){
 var GOOGLE_CLIENT_ID="";
 var UKEY="rin-study-planner-user";
 var user=null;
-try{var ru=localStorage.getItem(UKEY);if(ru)user=JSON.parse(ru)}catch(e){}
+
 function showApp(){
   $("login").hidden=!!user;$("app").hidden=!user;
   if(!user)return;
@@ -171,33 +171,10 @@ function showApp(){
   $("uLabel").textContent=user.name+(user.email?" · "+user.email:"");
   $("uPic").innerHTML=user.pic?'<img src="'+esc(user.pic)+'" alt="" referrerpolicy="no-referrer">':'<span class="avatar">'+esc((user.name||"?").charAt(0).toUpperCase())+'</span>';
 }
-function setUser(u){user=u;try{localStorage.setItem(UKEY,JSON.stringify(u))}catch(e){}showApp()}
-$("out").onclick=function(){
-  user=null;try{localStorage.removeItem(UKEY)}catch(e){}
-  try{if(window.google&&google.accounts)google.accounts.id.disableAutoSelect()}catch(e){}
-  showApp();
-};
-if(GOOGLE_CLIENT_ID){
-  $("demoBtn").hidden=true;$("gbtn").hidden=false;$("loginNote").hidden=true;
-  var gs=document.createElement("script");gs.src="https://accounts.google.com/gsi/client";
-  gs.onload=function(){
-    google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:function(r){
-      try{
-        var p=JSON.parse(decodeURIComponent(escape(atob(r.credential.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")))));
-        setUser({name:p.name||p.email,email:p.email,pic:p.picture});
-      }catch(e){}
-    }});
-    google.accounts.id.renderButton($("gbtn"),{theme:"outline",size:"large",shape:"pill",width:280});
-  };
-  document.head.appendChild(gs);
-}else{
-  $("demoBtn").onclick=function(){$("demoForm").hidden=false;$("uName").focus()};
-  $("uGo").onclick=function(){
-    var n=$("uName").value.trim(),m=$("uMail").value.trim();
-    if(!n){$("uName").focus();return}
-    setUser({name:n,email:m,pic:""});
-  };
-}
+function setUser(u){user=u;showApp()}
+$("out").onclick=function(){if(window.FB)FB.out()};
+$("loginNote").textContent="Sign in with Google to keep your planner synced on all your devices.";
+$("demoBtn").onclick=function(){if(window.FB)FB.login()};
 /* ---- Due reminders ---- */
 // Deadlines without a time are due at 9:00 AM on their date.
 function dueAt(i){return new Date(i.date+"T"+(i.time||"09:00"))}
@@ -277,6 +254,30 @@ function addCal(i){
 }
 $("date").value=today();
 drawSubjects();render();showApp();remUI();checkDue();
+</script>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,onSnapshot,setDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyDAR1yDD1QyMar4JLdwgHzVr8ZXPZMwIZE",authDomain:"rinstudyplanner.firebaseapp.com",projectId:"rinstudyplanner",storageBucket:"rinstudyplanner.firebasestorage.app",messagingSenderId:"586746521594",appId:"1:586746521594:web:e4bf628f3069a733e56643"});
+const auth=getAuth(app),db=getFirestore(app);
+let unsub=null,ref=null;
+const note=m=>{const n=document.getElementById("loginNote");if(n){n.hidden=false;n.textContent=m}};
+window.FB={
+ login(){signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>note(e.code==="auth/unauthorized-domain"?"This website is not authorized in Firebase yet (Authentication > Settings > Authorized domains).":"Sign-in failed: "+(e.code||e.message)))},
+ out(){signOut(auth)},
+ save(j){if(ref)setDoc(ref,{json:j,t:Date.now()}).catch(()=>{})}
+};
+onAuthStateChanged(auth,u=>{
+ if(unsub){unsub();unsub=null}ref=null;
+ if(!u){user=null;showApp();return}
+ setUser({name:u.displayName||u.email,email:u.email||"",pic:u.photoURL||""});
+ ref=doc(db,"users",u.uid);
+ unsub=onSnapshot(ref,s=>{
+  if(s.exists()){try{const p=JSON.parse(s.data().json);if(p&&p.items&&p.subjects){state=p;drawSubjects();render()}}catch(e){}}
+  else FB.save(JSON.stringify(state));
+ },e=>alert("Could not load your data ("+e.code+"). Check the Firestore rules."));
+});
 </script>
 </body>
 </html>
