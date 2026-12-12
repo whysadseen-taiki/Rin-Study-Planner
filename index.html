@@ -42,6 +42,20 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
 .lcard{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 22px;text-align:center}
 .lcard h1{margin-bottom:4px}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#fff;color:#3c4043;border:1px solid #dadce0;border-radius:999px;padding:11px;font:500 15px system-ui,sans-serif;cursor:pointer;margin-top:18px}
+.pet{background:var(--card,#fff);border:1px solid var(--line,#e5e7f0);border-radius:16px;padding:14px;display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.pet .em{font-size:52px;line-height:1;animation:pb 2.4s ease-in-out infinite}.pet.z .em{animation:none;filter:grayscale(.8);opacity:.7}
+@keyframes pb{50%{transform:translateY(-6px) scale(1.05)}}
+.pet .in{flex:1;min-width:0}.pet b{font-size:15px}.pet small{display:block;color:var(--muted);margin-top:3px}
+.pet .bar{height:10px;background:rgba(127,127,160,.2);border-radius:99px;overflow:hidden;margin:7px 0 2px}.pet .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff9f1c,#ff4d6d);border-radius:99px;transition:width .5s}
+.pet .fl{font-weight:700;color:#ff6b1a;white-space:nowrap}.pet .pop{color:#2e9d5b;font-weight:700}
+.quote{font-size:13px;color:var(--muted);text-align:center;margin:0 0 12px;font-style:italic}
+.theme{display:flex;gap:8px;justify-content:center;margin:-6px 0 12px}.theme button{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}.theme button.on{border-color:var(--text)}
+.pet .acc{font-size:24px;display:block;text-align:center;margin-bottom:-8px}
+#shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#shop[hidden]{display:none}#shop p{grid-column:1/-1;margin:0;font-size:13px;color:var(--muted)}
+.sh{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:12px;padding:8px 4px;font:inherit;font-size:12px;cursor:pointer}.sh.on{border-color:var(--accent);background:var(--line)}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.ch{font-size:12px;color:var(--muted)}
+.cd{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:10px;padding:8px 0;font:inherit;cursor:pointer}
+.cd i{display:block;width:6px;height:6px;border-radius:50%;margin:2px auto 0}.cd.td{border-color:var(--accent)}.cd.sl{background:var(--accent);color:var(--accent-t)}.cd.sl i{background:var(--accent-t)!important}
 .gbtn:hover{background:#f7f8f8}
 #gbtn{display:flex;justify-content:center;margin-top:18px}
 .note{font-size:12px;color:var(--muted);margin-top:14px}
@@ -67,6 +81,10 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
 <h1>📚 Rin Study Planner</h1>
 <p class="sub">Subjects, study sessions and deadlines in one list.</p>
 <div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span id="remTxt" style="flex:1;font-size:13px"></span><button class="link" id="testSnd" style="margin:0">Test ringtone</button><button class="link" id="remBtn" style="margin:0;font-weight:600"></button></div>
+<div class="theme" id="theme"></div>
+<div class="quote" id="quote"></div>
+<div class="pet" id="pet"></div>
+<div class="card" id="shop" hidden></div>
 <div class="stats">
 <div class="stat"><b id="s1">0</b><span>To do</span></div>
 <div class="stat"><b id="s2">0</b><span>Overdue</span></div>
@@ -80,11 +98,14 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
 </div>
 <input id="title" placeholder="What is it? (e.g. Chapter 4 review)">
 <select id="subj"></select>
+<input id="tagIn" placeholder="Tag (optional, e.g. Exam, Quiz)" maxlength="20">
 <button class="link" id="addSubj">+ Add subject</button>
 <div class="row"><input id="date" type="date"><input id="time" type="time"></div>
 <button class="primary" id="add">Add to planner</button>
 </div>
 
+<div class="seg"><button id="vList" class="on">📋 List</button><button id="vCal">🗓️ Calendar</button></div>
+<div class="card" id="cal" hidden></div>
 <div class="chips" id="chips"></div>
 <div id="list"></div>
 </main>
@@ -111,21 +132,70 @@ function fmt(i){
 function drawSubjects(){
   $("subj").innerHTML=state.subjects.map(function(s){return "<option>"+esc(s)+"</option>"}).join("");
 }
+
+/* ---- Streak pet ---- */
+var PETS=[["\ud83e\udd5a","Mystery Egg"],["\ud83d\udc23","Hatchling"],["\ud83d\udc25","Chick"],["\ud83d\udc14","Rooster"],["\ud83e\udd9a","Peacock"],["\ud83e\udd84","Unicorn"],["\ud83d\udc09","Dragon"]],PER=30;
+function petXp(){return state.items.filter(function(i){return i.done}).length*10}
+function petLvl(x){return Math.min(Math.floor(x/PER),PETS.length-1)}
+function dayStr(n){var d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function petInfo(){var set={},any=false;state.items.forEach(function(i){if(i.done&&i.doneOn){set[i.doneOn]=1;any=true}});var td=!!set[dayStr(0)],n=td?0:1,c=0;while(set[dayStr(n)]){c++;n++}return{streak:c,today:td,any:any}}
+function petDraw(){var el=$("pet");if(!el)return;var xp=petXp(),lv=petLvl(xp),max=lv>=PETS.length-1,pi=petInfo(),pct=max?100:(xp%PER)/PER*100;
+ var msg=!pi.any&&xp===0?"Finish a plan to start growing your pet!":pi.streak>0?(pi.today?"Streak safe for today \u2705":"Finish a plan today to keep your streak!"):(pi.any?"Your pet is sleepy \ud83d\ude34 Finish a plan to wake it up.":"Keep finishing plans to level up!");
+ el.className="pet"+(pi.any&&pi.streak===0?" z":"");
+ el.innerHTML='<div class="em">'+(state.wear?'<span class="acc">'+state.wear+'</span>':"")+PETS[lv][0]+'</div><div class="in"><b>'+PETS[lv][1]+' \u00b7 Lv '+(lv+1)+'</b><div class="bar"><i style="width:'+pct+'%"></i></div><small id="petMsg">'+(max?"Max level reached! \ud83c\udf89 ":"")+msg+'</small><button class="link" id="shopBtn" style="margin:4px 0 0">🛍️ Shop · 🪙 '+coins()+'</button></div><div class="fl">\ud83d\udd25 '+pi.streak+'</div>'}
+function petCheck(b0){var a=petXp();if(a<=b0)return;var m=petLvl(a)>petLvl(b0)?"\ud83c\udf89 Level up! Your pet became "+PETS[petLvl(a)][1]+"!":"+10 XP \u2728 Nice work!",e=$("petMsg");if(e){e.className="pop";e.textContent=m;setTimeout(petDraw,3500)}}
+
+/* ---- Extras: quote, theme, shop, countdown, calendar ---- */
+var view="list",calM=new Date(),calSel=today(),shopOpen=false;calM.setDate(1);
+var QUOTES=["Small steps every day add up.","Done is better than perfect.","Start now. Future you says thanks.","One plan at a time.","Your streak starts with today.","Progress, not perfection.","Focus for 25 minutes. You can do it.","Rest is part of studying too.","You are closer than you were yesterday.","Hard now, proud later."];
+var COLORS=["","#e0407f","#2f7de1","#2f9e63","#e8772e","#14919b"];
+var SHOP=[["star","⭐","Star",20],["bow","🎀","Bow",30],["hat","🎩","Top hat",30],["glass","🕶️","Shades",40],["scarf","🧣","Scarf",50],["crown","👑","Crown",60]];
+function coins(){return Math.max(0,petXp()-(state.spent||0))}
+function cd(i){if(i.done||i.date<today())return"";var d=Math.round((Date.parse(i.date)-Date.parse(today()))/864e5),t=d===0?"today":d===1?"tomorrow":d+" days left";return' · <span class="'+(d<=1?"over":"")+'">⏳ '+t+'</span>'}
+function calDraw(){var y=calM.getFullYear(),m=calM.getMonth(),n=new Date(y,m+1,0).getDate(),st=new Date(y,m,1).getDay(),by={},t=today();
+ state.items.forEach(function(i){(by[i.date]=by[i.date]||[]).push(i)});
+ var h='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><button class="link" data-nav="-1" style="margin:0;font-size:22px">‹</button><b>'+calM.toLocaleDateString(undefined,{month:"long",year:"numeric"})+'</b><button class="link" data-nav="1" style="margin:0;font-size:22px">›</button></div><div class="cg">';
+ "SMTWTFS".split("").forEach(function(c){h+='<span class="ch">'+c+'</span>'});
+ for(var k=0;k<st;k++)h+='<span></span>';
+ for(var d=1;d<=n;d++){var ds=y+"-"+p2(m+1)+"-"+p2(d),a=by[ds]||[],dot="";
+  if(a.length){var all=a.every(function(i){return i.done});dot='<i style="background:'+(all?"var(--ok)":ds<t?"var(--bad)":"var(--accent)")+'"></i>'}
+  h+='<button class="cd'+(ds===t?" td":"")+(ds===calSel?" sl":"")+'" data-day="'+ds+'">'+d+dot+'</button>'}
+ $("cal").innerHTML=h+'</div>'}
+function extras(){
+ state.owned=state.owned||[];
+ $("quote").textContent="“"+QUOTES[Math.floor(Date.now()/864e5)%QUOTES.length]+"”";
+ if(state.theme)document.documentElement.style.setProperty("--accent",state.theme);else document.documentElement.style.removeProperty("--accent");
+ $("theme").innerHTML=COLORS.map(function(c){return'<button data-t="'+c+'" class="'+((state.theme||"")===c?"on":"")+'" style="background:'+(c||"#6c4de6")+'" aria-label="Theme color"></button>'}).join("");
+ $("shop").hidden=!shopOpen;
+ if(shopOpen)$("shop").innerHTML='<p>🪙 '+coins()+' coins · every plan you finish gives +10. Tap an item to buy or wear it.</p>'+SHOP.map(function(x){var own=state.owned.indexOf(x[0])>=0,on=state.wear===x[1];return'<button class="sh'+(on?" on":"")+'" data-s="'+x[0]+'"><span style="font-size:24px">'+x[1]+'</span><br>'+x[2]+'<br>'+(on?"wearing ✓":own?"owned":"🪙 "+x[3])+'</button>'}).join("");
+ $("vList").className=view==="list"?"on":"";$("vCal").className=view==="cal"?"on":"";
+ $("cal").hidden=view!=="cal";$("chips").hidden=view==="cal";if(view==="cal")calDraw()}
+$("vList").onclick=function(){view="list";render()};
+$("vCal").onclick=function(){view="cal";render()};
+$("cal").onclick=function(e){var n=e.target.getAttribute("data-nav"),d=e.target.getAttribute("data-day");if(n){calM.setMonth(calM.getMonth()+ +n);render()}if(d){calSel=d;render()}};
+$("theme").onclick=function(e){var t=e.target.getAttribute("data-t");if(t!==null){state.theme=t;save();render()}};
+$("pet").onclick=function(e){if(e.target.id==="shopBtn"){shopOpen=!shopOpen;extras()}};
+$("shop").onclick=function(e){var b=e.target.closest("[data-s]");if(!b)return;var x=SHOP.filter(function(i){return i[0]===b.getAttribute("data-s")})[0];state.owned=state.owned||[];
+ if(state.owned.indexOf(x[0])>=0)state.wear=state.wear===x[1]?"":x[1];
+ else if(coins()>=x[3]){state.spent=(state.spent||0)+x[3];state.owned.push(x[0]);state.wear=x[1]}
+ else{alert("Not enough coins yet. Finish more plans!");return}
+ save();render()};
 function render(){
   var t=today(),todo=0,over=0,done=0;
   state.items.forEach(function(i){if(i.done)done++;else{todo++;if(i.date<t)over++}});
-  $("s1").textContent=todo;$("s2").textContent=over;$("s3").textContent=done;
-  var f=[["all","All"],["session","Sessions"],["deadline","Deadlines"],["done","Done"]];
+  $("s1").textContent=todo;$("s2").textContent=over;$("s3").textContent=done;petDraw();
+  var f=[["all","All"],["session","Sessions"],["deadline","Deadlines"],["done","Done"]],tg={};state.items.forEach(function(i){if(i.tag)tg[i.tag]=1});Object.keys(tg).forEach(function(t){f.push(["tag:"+t,"#"+t])});
   $("chips").innerHTML=f.map(function(x){return '<button data-f="'+x[0]+'" class="'+(filter===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("");
   var list=state.items.filter(function(i){
-    if(filter==="done")return i.done;
+    if(view==="cal")return i.date===calSel;if(filter.indexOf("tag:")===0)return i.tag===filter.slice(4);if(filter==="done")return i.done;
     if(filter==="all")return true;
     return i.kind===filter;
   }).sort(function(a,b){return a.done-b.done||(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))});
   $("list").innerHTML=list.length?list.map(function(i){
     var late=!i.done&&i.date<t;
-    return '<div class="item'+(i.done?" done":"")+'"><input type="checkbox" data-c="'+i.id+'"'+(i.done?" checked":"")+'><div class="grow"><div class="t">'+esc(i.title)+'</div><div class="meta"><span class="tag">'+esc(i.subject)+'</span>'+(i.kind==="deadline"?"⏰ Due ":"📖 ")+'<span class="'+(late?"over":"")+'">'+fmt(i)+(late?" · overdue":"")+'</span></div></div><button class="del" data-d="'+i.id+'" aria-label="Delete">×</button></div>';
+    return '<div class="item'+(i.done?" done":"")+'"><input type="checkbox" data-c="'+i.id+'"'+(i.done?" checked":"")+'><div class="grow"><div class="t">'+esc(i.title)+'</div><div class="meta"><span class="tag">'+esc(i.subject)+'</span>'+(i.tag?'<span class="tag" style="background:var(--line);color:var(--text)">#'+esc(i.tag)+'</span>':"")+(i.kind==="deadline"?"⏰ Due ":"📖 ")+'<span class="'+(late?"over":"")+'">'+fmt(i)+(late?" · overdue":"")+'</span>'+cd(i)+'</div></div><button class="del" data-d="'+i.id+'" aria-label="Delete">×</button></div>';
   }).join(""):'<div class="empty">Nothing here yet. Add your first item above.</div>';
+  extras();
 }
 $("bSes").onclick=function(){kind="session";$("bSes").className="on";$("bDue").className=""};
 $("bDue").onclick=function(){kind="deadline";$("bDue").className="on";$("bSes").className=""};
@@ -141,16 +211,16 @@ $("addSubj").onclick=function(){
 $("add").onclick=function(){
   var title=$("title").value.trim();
   if(!title||!$("date").value){$("title").focus();return}
-  state.items.push({id:Date.now(),kind:kind,title:title,subject:$("subj").value,date:$("date").value,time:$("time").value,done:false});
+  state.items.push({id:Date.now(),kind:kind,title:title,subject:$("subj").value,date:$("date").value,time:$("time").value,tag:$("tagIn").value.replace(/[^\w ]/g,"").trim(),done:false});
   var last=state.items[state.items.length-1];
   if(dueAt(last)<new Date())notified[dataKey()+last.id]=1;
-  $("title").value="";$("time").value="";
+  $("title").value="";$("time").value="";$("tagIn").value="";
   save();render();checkDue();
 };
 $("chips").onclick=function(e){var f=e.target.getAttribute("data-f");if(f){filter=f;render()}};
 $("list").onclick=function(e){
   var c=e.target.getAttribute("data-c"),d=e.target.getAttribute("data-d");
-  if(c){state.items.forEach(function(i){if(String(i.id)===c)i.done=!i.done});save();render()}
+  if(c){var b0=petXp();state.items.forEach(function(i){if(String(i.id)===c){i.done=!i.done;i.doneOn=i.done?dayStr(0):""}});save();render();petCheck(b0)}
   if(d){state.items=state.items.filter(function(i){return String(i.id)!==d});save();render()}
 };
 /* ---- Sign in ---- */
