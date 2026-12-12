@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rin Study Planner</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%236c4de6'/%3E%3Cpath d='M18 37V12h10a7 7 0 0 1 0 14H18M28 26l7 11' fill='none' stroke='%23fff' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='37' cy='11' r='2.4' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Rin Study Planner is a student planner app. You add subjects, schedule study sessions and log school deadlines, and see them together in one organized list sorted by date. It has a clean card layout with colored subject tags, filters and overdue highlights. Similar to a simple homework planner or to-do list.">
 <style>
 :root{--bg:#f6f4fb;--card:#fff;--text:#231f33;--muted:#7a7590;--line:#e6e2f0;--accent:#6c4de6;--accent-t:#fff;--bad:#d6336c;--ok:#2f9e63;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -56,6 +57,7 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
 .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.ch{font-size:12px;color:var(--muted)}
 .cd{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:10px;padding:8px 0;font:inherit;cursor:pointer}
 .cd i{display:block;width:6px;height:6px;border-radius:50%;margin:2px auto 0}.cd.td{border-color:var(--accent)}.cd.sl{background:var(--accent);color:var(--accent-t)}.cd.sl i{background:var(--accent-t)!important}
+.brand{display:flex;align-items:center;gap:10px}.lcard .brand{justify-content:center;flex-direction:column;gap:8px}.logo{flex-shrink:0;border-radius:12px}
 .gbtn:hover{background:#f7f8f8}
 #gbtn{display:flex;justify-content:center;margin-top:18px}
 .note{font-size:12px;color:var(--muted);margin-top:14px}
@@ -68,7 +70,7 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
 <body>
 <section id="login" hidden>
 <div class="lcard">
-<h1>📚 Rin Study Planner</h1>
+<h1 class="brand"><svg class="logo" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Rin logo"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" stop-color="#ff7ab8"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg1)"/><path d="M18 37V12h10a7 7 0 0 1 0 14H18M28 26l7 11" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37" cy="11" r="2.4" fill="#ffe27a"/></svg> Rin Study Planner</h1>
 <p class="sub">Sign in to start planning.</p>
 <div id="gbtn" hidden></div>
 <button class="gbtn" id="demoBtn"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button>
@@ -78,7 +80,7 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
 </section>
 <main id="app" hidden>
 <div class="userbar"><span id="uPic"></span><span class="nm" id="uLabel"></span><button id="out">Sign out</button></div>
-<h1>📚 Rin Study Planner</h1>
+<h1 class="brand"><svg class="logo" viewBox="0 0 48 48" width="38" height="38" role="img" aria-label="Rin logo"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" stop-color="#ff7ab8"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg2)"/><path d="M18 37V12h10a7 7 0 0 1 0 14H18M28 26l7 11" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37" cy="11" r="2.4" fill="#ffe27a"/></svg> Rin Study Planner</h1>
 <p class="sub">Subjects, study sessions and deadlines in one list.</p>
 <div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span id="remTxt" style="flex:1;font-size:13px"></span><button class="link" id="testSnd" style="margin:0">Test ringtone</button><button class="link" id="remBtn" style="margin:0;font-weight:600"></button></div>
 <div class="theme" id="theme"></div>
